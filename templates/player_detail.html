@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ player.name }} ({{ player.club }}, {{ player.position }})</h1>
+<table>
+  <tr><th>Gameweek</th><th>Minutes</th><th>Key Passes/90</th><th>Prog Passes/90</th><th>Tackles Won/90</th></tr>
+  {% for s in stats %}
+  <tr>
+    <td>{{ s.gameweek }}</td><td>{{ s.minutes }}</td><td>{{ s.key_passes_p90 }}</td>
+    <td>{{ s.progressive_passes_p90 }}</td><td>{{ s.tackles_won_p90 }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Next fixture matchup</h2>
+{% if matchup.next_fixture %}
+  <p>vs {{ matchup.next_fixture.opponent_club }} (GW{{ matchup.next_fixture.gameweek }})</p>
+  {% if matchup.fallback %}<p><em>No clear mirror position found — showing all opponent DEF/MID.</em></p>{% endif %}
+  <table>
+    <tr><th>Opponent</th><th>Position</th><th>Tackles Won% (5-gw avg)</th><th>Dribbled Past/90 (5-gw avg)</th></tr>
+    {% for c in matchup.opponent_candidates %}
+    <tr>
+      <td>{{ c.name }}</td><td>{{ c.detailed_position }}</td>
+      <td>{{ c.tackles_won_p90_avg5 }}</td><td>{{ c.dribbled_past_p90_avg5 }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+{% else %}
+  <p>No upcoming fixture found.</p>
+{% endif %}
+{% endblock %}

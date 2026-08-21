@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex; gap:2em;">
+  {% for entry in players %}
+  <div>
+    <h2>{{ entry.player.name }}</h2>
+    <p>{{ entry.player.club }} — {{ entry.player.position }}</p>
+    {% for s in entry.stats[:1] %}
+      <p>Key Passes/90: {{ s.key_passes_p90 }}</p>
+      <p>Prog Passes/90: {{ s.progressive_passes_p90 }}</p>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

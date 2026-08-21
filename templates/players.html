@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="get">
+  <input name="q" value="{{ q or '' }}" placeholder="search name">
+  <select name="position">
+    <option value="">All</option>
+    {% for pos in ["GKP", "DEF", "MID", "FWD"] %}
+      <option value="{{ pos }}" {% if pos == position %}selected{% endif %}>{{ pos }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Filter</button>
+</form>
+<table>
+  <tr><th>Name</th><th>Club</th><th>Position</th><th>Price</th><th>Points</th></tr>
+  {% for p in players %}
+  <tr>
+    <td><a href="/player/{{ p.id }}">{{ p.name }}</a></td>
+    <td>{{ p.club }}</td><td>{{ p.position }}</td><td>{{ p.price }}</td><td>{{ p.total_points }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}
