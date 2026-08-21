@@ -11,9 +11,24 @@ from scraper import fpl_api
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
 
+_teams_cache = None
+
 
 def get_conn():
     return db.get_connection()
+
+
+def _get_teams():
+    """Fetch bootstrap once per process and build team id<->name maps.
+    Cached to avoid re-fetching bootstrap on every matchup request."""
+    global _teams_cache
+    if _teams_cache is None:
+        teams = fpl_api.fetch_bootstrap()["teams"]
+        _teams_cache = {
+            "name_to_id": {t["name"]: t["id"] for t in teams},
+            "id_to_name": {t["id"]: t["name"] for t in teams},
+        }
+    return _teams_cache
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -27,18 +42,14 @@ def list_players(request: Request, position: str = "", q: str = ""):
 
 
 def _build_matchup(conn, player):
-    """Resolve opponent club name via the FPL fixtures endpoint, then delegate to matchup.py."""
+    """Resolve next fixture + opponent club name, then delegate to matchup.py."""
     try:
         fixtures = fpl_api.fetch_fixtures()
+        teams = _get_teams()
     except Exception:
         return {"next_fixture": None, "opponent_candidates": [], "fallback": False}
 
-    bootstrap_teams = {}  # club name lookup not needed here; fixtures carry team IDs only
-    # NOTE: resolving team_id -> club name and attaching it to the fixture dict as
-    # "opponent_name"/"event" is required before calling matchup.get_matchup; wire this
-    # against a cached bootstrap-static team list rather than re-fetching bootstrap
-    # per request. Left as a follow-up — see Known Limitations in the plan.
-    return {"next_fixture": None, "opponent_candidates": [], "fallback": False}
+    return matchup_module.get_matchup(conn, player, fixtures, teams)
 
 
 @app.get("/player/{player_id}", response_class=HTMLResponse)

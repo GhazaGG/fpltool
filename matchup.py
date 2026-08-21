@@ -4,27 +4,31 @@
 no ranking — see spec Non-goals."""
 import db
 import calc
+from scraper import fpl_api
 
 
-def get_matchup(conn, player, fixtures, fpl_api_module):
-    team_id = player.get("fpl_team_id")  # resolved by caller; see app.py wiring
-    next_fixture = fpl_api_module.get_next_fixture_for_team(fixtures, team_id) if team_id else None
+def get_matchup(conn, player, fixtures, teams):
+    team_id = teams["name_to_id"].get(player["club"])
+    next_fixture = fpl_api.get_next_fixture_for_team(fixtures, team_id) if team_id else None
     if not next_fixture:
         return {"next_fixture": None, "opponent_candidates": [], "fallback": False}
 
-    opponent_team_name = (
-        next_fixture["opponent_name"]  # filled in by app.py before calling this
+    opp_team_id = (
+        next_fixture["team_h"] if next_fixture["team_a"] == team_id else next_fixture["team_a"]
     )
+    opponent_team_name = teams["id_to_name"].get(opp_team_id)
 
     mirrors = calc.mirror_positions(player["position"]) or calc.mirror_positions(
         player.get("detailed_position")
     )
 
-    candidates = [
-        p for p in db.list_players(conn)
-        if p["club"] == opponent_team_name
-        and (mirrors is None or p.get("detailed_position") in mirrors)
-    ]
+    candidates = []
+    if mirrors:
+        candidates = [
+            p for p in db.list_players(conn)
+            if p["club"] == opponent_team_name
+            and p.get("detailed_position") in mirrors
+        ]
     fallback = False
     if not candidates:
         fallback = True
