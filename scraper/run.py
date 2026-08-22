@@ -18,6 +18,13 @@ def main():
         conn.close()
         return  # no players in DB yet, nothing else to do
 
+    try:
+        players = db.list_players(conn)
+        rows = fpl_api.sync_history(conn, players)
+        db.log_scrape(conn, "fpl_history", "ok", detail=f"upserted {rows} gameweek rows")
+    except Exception as exc:
+        db.log_scrape(conn, "fpl_history", "failed", detail=str(exc))
+
     fbref_tables = fbref.fetch_all()
 
     by_fbref_id = {}
