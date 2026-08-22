@@ -31,6 +31,37 @@ CREATE TABLE IF NOT EXISTS player_stats (
     UNIQUE(player_id, gameweek)
 );
 
+CREATE TABLE IF NOT EXISTS fpl_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player_id INTEGER NOT NULL REFERENCES players(id),
+    gameweek INTEGER NOT NULL,
+    minutes INTEGER,
+    goals_scored INTEGER,
+    assists INTEGER,
+    expected_goals REAL,
+    expected_assists REAL,
+    expected_goal_involvements REAL,
+    tackles INTEGER,
+    recoveries INTEGER,
+    clearances_blocks_interceptions INTEGER,
+    saves INTEGER,
+    clean_sheets INTEGER,
+    goals_conceded INTEGER,
+    ict_index REAL,
+    threat REAL,
+    creativity REAL,
+    influence REAL,
+    bps INTEGER,
+    bonus INTEGER,
+    yellow_cards INTEGER,
+    red_cards INTEGER,
+    starts INTEGER,
+    total_points INTEGER,
+    value INTEGER,
+    was_home INTEGER,
+    UNIQUE(player_id, gameweek)
+);
+
 CREATE TABLE IF NOT EXISTS scrape_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     timestamp TEXT NOT NULL,
@@ -89,6 +120,22 @@ def upsert_player_stats(conn, player_id, gameweek, **stats):
     conn.commit()
 
 
+def upsert_fpl_history(conn, player_id, gameweek, **stats):
+    cols = ["player_id", "gameweek"] + list(stats.keys())
+    placeholders = ", ".join("?" for _ in cols)
+    updates = ", ".join(f"{k}=excluded.{k}" for k in stats.keys())
+    values = [player_id, gameweek] + list(stats.values())
+    conn.execute(
+        f"""
+        INSERT INTO fpl_history ({", ".join(cols)})
+        VALUES ({placeholders})
+        ON CONFLICT(player_id, gameweek) DO UPDATE SET {updates}
+        """,
+        values,
+    )
+    conn.commit()
+
+
 def log_scrape(conn, source, status, detail=None):
     conn.execute(
         "INSERT INTO scrape_log (timestamp, source, status, detail) VALUES (datetime('now'), ?, ?, ?)",
@@ -117,6 +164,13 @@ def list_players(conn, position=None, search=None):
 
 def get_player_stats(conn, player_id, limit=None):
     query = "SELECT * FROM player_stats WHERE player_id = ? ORDER BY gameweek DESC"
+    if limit:
+        query += f" LIMIT {int(limit)}"
+    return [dict(r) for r in conn.execute(query, (player_id,)).fetchall()]
+
+
+def get_fpl_history(conn, player_id, limit=None):
+    query = "SELECT * FROM fpl_history WHERE player_id = ? ORDER BY gameweek DESC"
     if limit:
         query += f" LIMIT {int(limit)}"
     return [dict(r) for r in conn.execute(query, (player_id,)).fetchall()]
