@@ -1,44 +1,83 @@
-# fpltool
+## Github
+- Create a new branch for every new feature / fixing you will do, and do a commit in every "done" you finish, not just 1 commit in a branch.
+- Push and pull frequently.
 
-FPL (Fantasy Premier League) player stats tool. Personal MVP for the 2026/27
-season — browse and compare EPL player advanced per-90 stats that FotMob/
-Livescore don't expose (key passes/90, progressive passes/carries/90, tackles
-won/90, xG/xA), plus a fixture matchup view (attacker profile vs opponent's
-positional defensive form).
+## Core Rule: Maintain Development History
 
-Full design: `docs/superpowers/specs/2026-08-21-fpl-stats-design.md` — read
-it before making architectural changes.
+Use the `.development-history` directory as the persistent project memory for completed work, decisions, findings, and verification results.
 
-## Stack
+Before starting a task, review relevant development history. After completing the task, create a new report.
 
-Single Python process. FastAPI + Jinja2 (server-rendered), SQLite. No
-frontend framework, no background workers — scraper runs on-demand
-(`python -m scraper.run`), web app only reads from the DB.
+### Before Starting Work
 
-## Structure
+Before making changes:
 
-- `scraper/fpl_api.py` — official FPL API (free, stable)
-- `scraper/fbref.py` — FBref per-90 stats (scraped, fragile — wrap each table
-  parse in try/except, log failures to `scrape_log`, never crash the whole run)
-- `db.py` — SQLite schema + queries
-- `app.py` — routes + rendering
-- `data/fpl.db` — SQLite file (don't commit)
+1. Check whether `.development-history` exists.
+2. Review its contents for reports related to the current task.
+3. Use relevant reports to understand:
+   - previous changes;
+   - technical decisions;
+   - known issues;
+   - failed approaches;
+   - verification results;
+   - unresolved follow-up work.
+4. Confirm important historical information against the current project state before relying on it.
 
-## Conventions
+Do not read unrelated reports unnecessarily. Prioritize filenames, titles, keywords, affected files, and recent relevant entries.
 
-- Lazy/ponytail rules apply: stdlib and already-used deps first
-  (`pandas.read_html` for FBref tables), no new dependency without a reason,
-  no unrequested abstraction.
-- Per-90 stats: `total ÷ minutes × 90`; `minutes == 0` → `None`, never divide
-  by zero.
-- No computed matchup score/ranking — show attacker vs opponent stats
-  side-by-side, captain judges. See spec for why (non-goals).
-- Non-trivial logic (parsing, per-90 calc, position-mirror lookup, rolling
-  averages) gets one `assert`-based test in `test_scraper.py` — no test
-  framework.
+Development history is supporting context, not proof of the current system state. The project may have changed since a report was created.
 
-## Non-goals (v1)
+### After Completing Work
 
-Heatmaps, transfer/captain optimizer, literal head-to-head player history,
-predicted-lineup scraping, multi-season data, public-traffic hosting. See
-spec for rationale before reconsidering any of these.
+Create a development report inside:
+
+`.development-history/`
+
+Create the directory if it does not exist.
+
+### File Naming
+
+Use:
+
+`YYYY-MM-DD-HH-mm-title.md`
+
+Rules:
+- Writing in english fully
+- Use the project’s local time when available.
+- Use a short and descriptive title.
+- Use lowercase kebab-case.
+- Do not use vague titles such as `update`, `changes`, or `work`.
+- Do not overwrite an existing report.
+- Add a unique suffix if a filename already exists.
+
+### Required Report Content
+
+Each report must include:
+
+- Task summary
+- Relevant previous context
+- Changes made
+- Files affected
+- Technical decisions
+- Verification performed
+- Final result
+- Known limitations
+- Unresolved issues or follow-up work
+
+### General Rules
+
+- Record only work that was actually performed.
+- Keep reports concise, factual, and specific.
+- Do not claim success without verification.
+- Do not include secrets, credentials, tokens, or sensitive data.
+- If no files were changed, record meaningful investigation, findings, or decisions when relevant.
+- Reference related history reports when they materially influenced the work.
+- Never treat an old report as confirmation of the current state.
+- Verify the current project state before acting on historical information.
+- Preserve existing history files unless the task explicitly requires correcting them.
+
+### Required Workflow
+
+**Review Relevant History → Inspect Current State → Implement → Verify → Create Report → Final Response**
+
+A task is not considered complete until the relevant history has been reviewed and the new development report has been created successfully.
